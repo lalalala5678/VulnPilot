@@ -1,0 +1,18 @@
+{
+  "telegram_chat_id": "",
+  "feishu_account": "default",
+  "feishu_target": "",
+  "repo_root": "targets",
+  "report_root": "reports/auto-runs",
+  "mail_sender_name": "Security Researcher",
+  "codex_model": "gpt-5.5",
+  "codex_api_key": "",
+  "openclaw_gateway_url": "ws://127.0.0.1:18789",
+  "openclaw_browser_profile": "openclaw",
+  "hackerone_api_username": "",
+  "hackerone_api_token": "",
+  "notion_database_url": "",
+  "notion_data_source_id": "",
+  "autonomous_loop_enabled": false,
+  "disk_cleanup_enabled": true
+}

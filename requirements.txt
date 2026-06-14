@@ -1,0 +1,8 @@
+# Python runtime dependencies are standard-library only.
+#
+# Operational commands used by optional integrations:
+# - codex
+# - git and gh
+# - mcporter
+# - node
+# - launchctl on macOS

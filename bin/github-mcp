@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="${VULNPILOT_WORKSPACE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+TOKEN="${GITHUB_PERSONAL_ACCESS_TOKEN:-${GITHUB_PAT:-}}"
+cmd="${1:-help}"
+shift || true
+context_file_default="$ROOT/state/vuln_pipeline/github_mcp_context.md"
+prepare_context() {
+  local goal="${GITHUB_MCP_GOAL:-GitHub target scouting / repository intelligence collection}"
+  local repo="${GITHUB_MCP_REPO:-}"
+  local target_kind="${GITHUB_MCP_TARGET_KIND:-}"
+  local notes="${GITHUB_MCP_NOTES:-}"
+  python3 "$ROOT/tools/mcp/github_mcp_context.py" \
+    --goal "$goal" \
+    --repo "$repo" \
+    --target-kind "$target_kind" \
+    --notes "$notes" \
+    --format markdown \
+    --write "$context_file_default" >/dev/null
+}
+case "$cmd" in
+  setup)
+    python3 "$ROOT/tools/mcp/setup_github_mcp.py" --token "${TOKEN:-$(gh auth token)}" "$@"
+    ;;
+  context)
+    python3 "$ROOT/tools/mcp/github_mcp_context.py" "$@"
+    ;;
+  list)
+    prepare_context
+    mcporter list github --json "$@"
+    ;;
+  call)
+    prepare_context
+    tool="${1:?usage: github-mcp call <tool> [key=value ...]}"
+    shift
+    mcporter call "github.${tool}" "$@"
+    ;;
+  schema)
+    prepare_context
+    mcporter list github --schema --json "$@"
+    ;;
+  repo-summary)
+    prepare_context
+    python3 "$ROOT/tools/mcp/github_mcp_enhanced.py" repo-summary "$@"
+    ;;
+  repo-check)
+    prepare_context
+    python3 "$ROOT/tools/mcp/github_mcp_enhanced.py" repo-check "$@"
+    ;;
+  scout-search)
+    prepare_context
+    python3 "$ROOT/tools/mcp/github_mcp_enhanced.py" scout-search "$@"
+    ;;
+  doctor)
+    prepare_context
+    echo '== context =='
+    cat "$context_file_default" || true
+    echo
+    echo '== gh auth status =='
+    gh auth status || true
+    echo
+    echo '== mcporter config list =='
+    mcporter config list --json || true
+    echo
+    echo '== github tools =='
+    mcporter list github --json | sed -n '1,120p' || true
+    ;;
+  help|--help|-h|*)
+    cat <<'EOF'
+github-mcp
+  setup [--mode remote|docker] [--readonly] [--targets cursor,mcporter]
+  context [--goal ... --repo ... --target-kind ... --notes ... --format json|markdown]
+  list
+  schema
+  call <tool> [key=value ...]
+  repo-summary <owner/repo>
+  repo-check <owner/repo>
+  scout-search '<query>' [--per-page N]
+  doctor
+Environment:
+  GITHUB_MCP_GOAL         current task goal
+  GITHUB_MCP_REPO         current target repo
+  GITHUB_MCP_TARGET_KIND  target kind (e.g. web_platform)
+  GITHUB_MCP_NOTES        extra context notes
+Examples:
+  github-mcp context --repo mastodon/mastodon --target-kind web_platform --format markdown
+  GITHUB_MCP_REPO=mastodon/mastodon GITHUB_MCP_TARGET_KIND=web_platform github-mcp repo-check mastodon/mastodon
+EOF
+    ;;
+esac

@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="${VULNPILOT_WORKSPACE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+cmd="${1:-help}"
+shift || true
+context_file_default="$ROOT/state/vuln_pipeline/hackerone_mcp_context.md"
+
+prepare_context() {
+  local goal="${HACKERONE_MCP_GOAL:-HackerOne program intelligence / disclosure route evaluation}"
+  local repo="${HACKERONE_MCP_REPO:-}"
+  local target_kind="${HACKERONE_MCP_TARGET_KIND:-}"
+  local program_handle="${HACKERONE_MCP_PROGRAM_HANDLE:-}"
+  local notes="${HACKERONE_MCP_NOTES:-}"
+  python3 "$ROOT/tools/mcp/hackerone_mcp_context.py" \
+    --goal "$goal" \
+    --repo "$repo" \
+    --target-kind "$target_kind" \
+    --program-handle "$program_handle" \
+    --notes "$notes" \
+    --format markdown \
+    --write "$context_file_default" >/dev/null
+}
+
+case "$cmd" in
+  setup)
+    python3 "$ROOT/tools/mcp/setup_hackerone_mcp.py" "$@"
+    ;;
+  context)
+    python3 "$ROOT/tools/mcp/hackerone_mcp_context.py" "$@"
+    ;;
+  list)
+    prepare_context
+    python3 "$ROOT/tools/mcp/hackerone_mcp_enhanced.py" list-tools "$@"
+    ;;
+  schema)
+    prepare_context
+    python3 "$ROOT/tools/mcp/hackerone_mcp_enhanced.py" schema "$@"
+    ;;
+  call)
+    prepare_context
+    tool="${1:?usage: hackerone-mcp call <tool> [key=value ...]}"
+    shift
+    python3 "$ROOT/tools/mcp/hackerone_mcp_enhanced.py" call "$tool" "$@"
+    ;;
+  auth-status)
+    prepare_context
+    python3 "$ROOT/tools/mcp/hackerone_mcp_enhanced.py" call auth.status
+    ;;
+  auth-validate)
+    prepare_context
+    if [[ "${1:-}" == "--full" ]]; then
+      shift
+      python3 "$ROOT/tools/mcp/hackerone_mcp_enhanced.py" call auth.validate lightweight=false "$@"
+    else
+      python3 "$ROOT/tools/mcp/hackerone_mcp_enhanced.py" call auth.validate "$@"
+    fi
+    ;;
+  target-score)
+    prepare_context
+    handle="${1:?usage: hackerone-mcp target-score <handle>}"
+    shift
+    python3 "$ROOT/tools/mcp/hackerone_mcp_enhanced.py" call programs.score_for_targeting handle="$handle" "$@"
+    ;;
+  doctor)
+    prepare_context
+    echo '== context =='
+    cat "$context_file_default" || true
+    echo
+    echo '== backend doctor =='
+    python3 "$ROOT/tools/mcp/hackerone_mcp_enhanced.py" doctor || true
+    echo
+    echo '== mcp handshake smoke =='
+    VULNPILOT_WORKSPACE="$ROOT" python3 - <<'PY' || true
+import json
+import subprocess
+import sys
+import os
+from pathlib import Path
+root = Path(os.environ.get("VULNPILOT_WORKSPACE") or os.environ.get("OPENCLAW_WORKSPACE") or Path.cwd())
+server = ["python3", str(root / "tools" / "mcp" / "hackerone_mcp_server.py")]
+proc = subprocess.Popen(server, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+def send(msg):
+    data = json.dumps(msg).encode()
+    proc.stdin.write(f"Content-Length: {len(data)}\r\n\r\n".encode())
+    proc.stdin.write(data)
+    proc.stdin.flush()
+
+def recv():
+    headers = {}
+    while True:
+        line = proc.stdout.readline()
+        if not line:
+            return None
+        if line in (b"\r\n", b"\n"):
+            break
+        key, value = line.decode().split(":", 1)
+        headers[key.strip().lower()] = value.strip()
+    length = int(headers.get("content-length", "0") or "0")
+    body = proc.stdout.read(length)
+    return json.loads(body.decode())
+
+send({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"doctor","version":"1"}}})
+print(json.dumps(recv(), ensure_ascii=False, indent=2))
+send({"jsonrpc":"2.0","method":"notifications/initialized","params":{}})
+send({"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}})
+print(json.dumps(recv(), ensure_ascii=False, indent=2))
+proc.terminate()
+PY
+    ;;
+  help|--help|-h|*)
+    cat <<'EOF'
+hackerone-mcp
+  setup [--targets openclaw,mcporter,cursor] [--python python3] [--username USER] [--token TOKEN]
+  context [--goal ... --repo ... --target-kind ... --program-handle ... --notes ... --format json|markdown]
+  list
+  schema [tool]
+  call <tool> [key=value ...]
+  auth-status
+  auth-validate [--full]
+  target-score <handle>
+  doctor
+Environment:
+  HACKERONE_MCP_GOAL            current task goal
+  HACKERONE_MCP_REPO            current repo target
+  HACKERONE_MCP_TARGET_KIND     target kind (e.g. web_platform)
+  HACKERONE_MCP_PROGRAM_HANDLE  current HackerOne program handle
+  HACKERONE_MCP_NOTES           extra context notes
+Examples:
+  hackerone-mcp list
+  hackerone-mcp schema programs.resolve_from_repo
+  hackerone-mcp call auth.status
+  hackerone-mcp call programs.list pageSize=5 offersBounties=true
+  hackerone-mcp call programs.resolve_from_repo repo=vercel/next.js officialUrls='["https://hackerone.com/vercel-open-source"]'
+  hackerone-mcp call report_intents.list pageSize=5
+EOF
+    ;;
+esac

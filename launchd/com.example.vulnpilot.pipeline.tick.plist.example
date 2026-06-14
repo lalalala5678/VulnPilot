@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.example.vulnpilot.pipeline.tick</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>/path/to/VulnPilot/scripts/vuln_pipeline_run_forever.sh</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>VULNPILOT_WORKSPACE</key>
+    <string>/path/to/VulnPilot</string>
+    <key>OPENCLAW_LOAD_SHELL_ENV</key>
+    <string>1</string>
+  </dict>
+</dict>
+</plist>

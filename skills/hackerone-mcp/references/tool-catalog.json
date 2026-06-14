@@ -1,0 +1,92 @@
+{
+  "server": "hackerone",
+  "version": 2,
+  "toolFamilies": {
+    "auth": [
+      "auth.status",
+      "auth.validate"
+    ],
+    "programs": [
+      "programs.list",
+      "programs.get",
+      "programs.search",
+      "programs.resolve_from_repo",
+      "programs.score_for_targeting"
+    ],
+    "scopes": [
+      "scopes.list",
+      "scopes.exclusions",
+      "scopes.summary"
+    ],
+    "weaknesses": [
+      "weaknesses.list"
+    ],
+    "hacktivity": [
+      "hacktivity.list",
+      "hacktivity.by_program",
+      "hacktivity.summary"
+    ],
+    "reports": [
+      "reports.list",
+      "reports.get",
+      "reports.search",
+      "reports.timeline"
+    ],
+    "payments": [
+      "payments.balance",
+      "payments.earnings",
+      "payments.payouts",
+      "payments.summary"
+    ],
+    "report_intents": [
+      "report_intents.list",
+      "report_intents.get",
+      "report_intents.create",
+      "report_intents.update",
+      "report_intents.delete",
+      "report_intents.submit"
+    ],
+    "report_intent_attachments": [
+      "report_intent_attachments.list",
+      "report_intent_attachments.upload",
+      "report_intent_attachments.delete"
+    ],
+    "raw": [
+      "raw.get",
+      "raw.request",
+      "raw.schema"
+    ]
+  },
+  "auth": {
+    "scheme": "basic",
+    "usernameField": "HACKERONE_API_USERNAME",
+    "passwordField": "HACKERONE_API_TOKEN",
+    "notes": "username slot is API token identifier / API username; password slot is token value"
+  },
+  "pagination": {
+    "input": [
+      "page",
+      "pageSize"
+    ],
+    "output": [
+      "page.number",
+      "page.size",
+      "page.hasMore",
+      "page.next"
+    ]
+  },
+  "notes": [
+    "This local wrapper exposes all currently implemented HackerOne Hacker API capability groups through MCP tools plus raw.request as a JSON/multipart-capable escape hatch.",
+    "Report activities may still return permission errors depending on token privileges."
+  ],
+  "errors": [
+    "auth_error",
+    "permission_error",
+    "not_found",
+    "rate_limited",
+    "validation_error",
+    "http_error",
+    "network_error",
+    "decode_error"
+  ]
+}

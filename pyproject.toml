@@ -1,0 +1,13 @@
+[project]
+name = "vulnpilot"
+version = "0.1.0"
+description = "Automation framework for vulnerability disclosure pipelines."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "VulnPilot contributors" }]
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "scripts", "tools/mcp"]
