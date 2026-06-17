@@ -83,21 +83,6 @@ Inspect status:
 python3 scripts/vuln_pipeline.py status
 ```
 
-## Sensitive Data Policy
-
-Do not commit local runtime data. The repository ignores:
-
-- `state/`
-- `reports/`
-- `exports/`
-- `output/`
-- `targets/`
-- `memory/`
-- `.openclaw/`
-- `.playwright-cli/`
-- credentials, browser profiles, logs, screenshots, archives, and temporary files
-
-Before pushing changes, run tests and a secret scan over the repository.
 
 ## Documentation
 
